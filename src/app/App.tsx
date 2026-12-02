@@ -1,32 +1,82 @@
-import { AudioLines, BookOpen, CircleCheck, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { AudioLines, BookOpen, CircleCheck, ChevronRight, Microscope } from "lucide-react";
 import { FilterControls } from "@/features/filter";
 import { RailControl } from "@/features/mechanism";
 import { LayerControls } from "@/features/patterns";
 import { Readout } from "@/features/clues";
 import { Archive, RoomMap, rooms } from "@/features/progress";
+import { BenchShell } from "@/features/elastic";
 import { useGame } from "./useGame";
 import { Stage } from "./Stage";
 
+type Station = "moire" | "elastic";
+
 export function App() {
+  const [station, setStation] = useState<Station>("moire");
+  if (station === "elastic") {
+    return (
+      <>
+        <TopBar station={station} onSwitch={setStation} saved />
+        <BenchShell />
+      </>
+    );
+  }
+  return <MoireStation station={station} onSwitch={setStation} />;
+}
+
+function TopBar({
+  station,
+  onSwitch,
+  saved,
+}: {
+  station: Station;
+  onSwitch: (s: Station) => void;
+  saved: boolean;
+}) {
+  return (
+    <header className="topbar">
+      <div className="identity">
+        <span className="mark">
+          <AudioLines size={25} />
+        </span>
+        <div>
+          <h1>条纹档案</h1>
+          <p>FRINGE ARCHIVE</p>
+        </div>
+      </div>
+      <div className="station-switch" role="group" aria-label="工位切换">
+        <button
+          aria-pressed={station === "moire"}
+          onClick={() => onSwitch("moire")}
+        >
+          莫尔纹机关室
+        </button>
+        <button
+          aria-pressed={station === "elastic"}
+          onClick={() => onSwitch("elastic")}
+        >
+          <Microscope size={14} /> 光弹读片台
+        </button>
+      </div>
+      <span className="save-state">
+        <CircleCheck size={15} /> {saved ? "本地进度已保存" : "本地进度保存失败"}
+      </span>
+    </header>
+  );
+}
+
+function MoireStation({
+  station,
+  onSwitch,
+}: {
+  station: Station;
+  onSwitch: (s: Station) => void;
+}) {
   const s = useGame();
   const next = rooms[rooms.findIndex((room) => room.id === s.room.id) + 1];
   return (
     <>
-      <header className="topbar">
-        <div className="identity">
-          <span className="mark">
-            <AudioLines size={25} />
-          </span>
-          <div>
-            <h1>条纹档案</h1>
-            <p>FRINGE ARCHIVE</p>
-          </div>
-        </div>
-        <span className="save-state">
-          <CircleCheck size={15} />{" "}
-          {s.saved ? "本地进度已保存" : "本地进度保存失败"}
-        </span>
-      </header>
+      <TopBar station={station} onSwitch={onSwitch} saved={s.saved} />
       <main className="layout">
         <aside className="left-rail">
           <RoomMap game={s.game} onSelect={s.select} />
